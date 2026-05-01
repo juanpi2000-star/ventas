@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de Bebidas PRO</title>
+  <style>
+    body { font-family: Arial; background: #f4f6f8; margin: 0; }
+    h1 { text-align: center; font-size: 22px; }
+    .container { max-width: 100%; padding: 15px; }
+    input, select, button { padding: 15px; margin: 5px 0; width: 100%; font-size: 16px; }
+    button { background: #4CAF50; color: white; border: none; border-radius: 8px; }
+    button:active { background: #3e8e41; }
+    .rapido { display: flex; gap: 10px; }
+    .rapido button { flex: 1; font-size: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+    th { background: #4CAF50; color: white; }
+    .resumen { margin-top: 15px; font-size: 16px; }
+    .undo { background: #ff9800; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Ventas Coca-Cola</h1>
+
+    <label>Día:</label>
+    <select id="dia">
+      <option>Lunes</option><option>Martes</option><option>Miércoles</option>
+      <option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option>
+    </select>
+
+    <div class="rapido">
+      <button onclick="ventaRapida(1)">+1</button>
+      <button onclick="ventaRapida(2)">+2</button>
+    </div>
+
+    <input type="number" id="cantidad" placeholder="Cantidad manual">
+
+    <button onclick="agregarVenta()">Agregar manual</button>
+    <button onclick="reiniciarSemana()">Reiniciar</button>
+    <button class="undo" onclick="deshacerReset()">Deshacer borrado</button>
+    <button onclick="descargarCSV()">Descargar</button>
+
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>Día</th>
+          <th>Cant</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="resumen">
+      <p id="totalVentas">0</p>
+      <p id="totalGanancia">$0</p>
+      <p id="finSemana">Fin de semana: 0 | $0</p>
+    </div>
+  </div>
+
+<script>
+let ventas = JSON.parse(localStorage.getItem('ventas')) || [];
+let backup = null;
+const PRECIO = 1000;
+
+function guardar() {
+  localStorage.setItem('ventas', JSON.stringify(ventas));
+}
+
+function ventaRapida(cant) {
+  const dia = document.getElementById('dia').value;
+  ventas.push({ dia, cantidad: cant });
+  guardar();
+  mostrar();
+}
+
+function agregarVenta() {
+  const dia = document.getElementById('dia').value;
+  const cantidad = parseInt(document.getElementById('cantidad').value);
+  if (isNaN(cantidad)) return alert('Ingresa cantidad');
+  ventas.push({ dia, cantidad });
+  guardar();
+  mostrar();
+}
+
+function mostrar() {
+  const tbody = document.querySelector('#tabla tbody');
+  tbody.innerHTML = '';
+
+  let total = 0;
+  let dinero = 0;
+  let finCant = 0;
+  let finDinero = 0;
+
+  ventas.forEach(v => {
+    const t = v.cantidad * PRECIO;
+    total += v.cantidad;
+    dinero += t;
+
+    if (v.dia === 'Sábado' || v.dia === 'Domingo') {
+      finCant += v.cantidad;
+      finDinero += t;
+    }
+
+    tbody.innerHTML += `<tr>
+      <td>${v.dia}</td>
+      <td>${v.cantidad}</td>
+      <td>$${t}</td>
+    </tr>`;
+  });
+
+  document.getElementById('totalVentas').innerText = 'Total: ' + total;
+  document.getElementById('totalGanancia').innerText = 'Ganancia: $' + dinero;
+  document.getElementById('finSemana').innerText = `Fin de semana: ${finCant} | $${finDinero}`;
+}
+
+function reiniciarSemana() {
+  backup = [...ventas]; // guardar copia
+  ventas = [];
+  localStorage.removeItem('ventas');
+  mostrar();
+  alert('Semana reiniciada (puedes deshacer)');
+}
+
+function deshacerReset() {
+  if (backup && backup.length > 0) {
+    ventas = [...backup];
+    guardar();
+    mostrar();
+    alert('Datos recuperados');
+  } else {
+    alert('No hay nada que recuperar');
+  }
+}
+
+function descargarCSV() {
+  let csv = 'Dia,Cantidad,Total\n';
+  ventas.forEach(v => {
+    csv += `${v.dia},${v.cantidad},${v.cantidad * PRECIO}\n`;
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'ventas.csv';
+  a.click();
+}
+
+mostrar();
+</script>
+</body>
+</html>
